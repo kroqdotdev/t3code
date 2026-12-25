@@ -107,6 +107,7 @@ import {
   withoutAssistantCitations,
   withSecretNames,
 } from "./userMessageText.ts";
+import { A2uiCard } from "./A2uiCard.tsx";
 import { HomeWidgetCard } from "./HomeWidgetCard.tsx";
 import { TimelineHtmlRender } from "./HtmlRender.tsx";
 import { TimelineMcpApp } from "./McpApp.tsx";
@@ -2083,6 +2084,8 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
       return <HtmlRenderEntry entry={entry} />;
     case "home-widget":
       return <HomeWidgetEntry widgetId={entry.widgetId} />;
+    case "a2ui":
+      return <A2uiEntry entry={entry} />;
     case "mcp-app":
       return <McpAppEntry entry={entry} />;
   }
@@ -2152,6 +2155,12 @@ function HtmlRenderEntry(props: {
 function HomeWidgetEntry(props: { readonly widgetId: string }) {
   const { threadRef } = useActions();
   return <HomeWidgetCard environmentId={threadRef.environmentId} widgetId={props.widgetId} />;
+}
+
+function A2uiEntry(props: { readonly entry: Extract<ThreadFeedEntry, { type: "a2ui" }> }) {
+  const { threadRef } = useActions();
+  const { itemId, surface } = props.entry;
+  return <A2uiCard key={itemId} threadRef={threadRef} itemId={itemId} surface={surface} />;
 }
 
 function McpAppEntry(props: { readonly entry: Extract<ThreadFeedEntry, { type: "mcp-app" }> }) {

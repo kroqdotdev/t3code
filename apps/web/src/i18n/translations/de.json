@@ -349,6 +349,8 @@
   "d3a26798256de86d": [["count", "plural", { "one": ["Versucht, ", ["count"], " HTML-Seite zu rendern"], "other": ["Versucht, ", ["count"], " HTML-Seiten zu rendern"] }]],
   "2fdb19ea67ff5c1b": [["count", "plural", { "one": [["count"], " Nachricht gesendet"], "other": [["count"], " Nachrichten gesendet"] }]],
   "d614e1263207ab30": [["count", "plural", { "one": ["Versucht, ", ["count"], " Nachricht zu senden"], "other": ["Versucht, ", ["count"], " Nachrichten zu senden"] }]],
+  "189f6fe236280dce": [["count", "plural", { "=1": "Bedienelemente angezeigt", "other": ["Bedienelemente ", ["count"], "-mal angezeigt"] }]],
+  "77df7f09071023c2": [["count", "plural", { "=1": "Versucht, Bedienelemente anzuzeigen", "other": [["count"], "-mal versucht, Bedienelemente anzuzeigen"] }]],
   "8c1d2bab52241228": [["count", "plural", { "one": ["Threads ", ["count"], "-mal aufgelistet"], "other": ["Threads ", ["count"], "-mal aufgelistet"] }]],
   "5939640a1b139c05": [["count", "plural", { "one": ["Versucht, Threads ", ["count"], "-mal aufzulisten"], "other": ["Versucht, Threads ", ["count"], "-mal aufzulisten"] }]],
   "231ec63090e5651e": [["count", "plural", { "one": ["Aufgabenstatus ", ["count"], "-mal geprüft"], "other": ["Aufgabenstatus ", ["count"], "-mal geprüft"] }]],
@@ -2339,6 +2341,13 @@
     ["status", "select", { "completed": "HTML-Seite gerendert", "declined": "Rendern einer HTML-Seite abgelehnt", "failed": "HTML-Seite konnte nicht gerendert werden", "inProgress": "HTML-Seite wird gerendert", "other": "HTML-Seite wird gerendert", "stopped": "Rendern einer HTML-Seite abgebrochen" }]
   ],
   "cee760b7b971a842": [["status", "select", { "completed": "Nachricht gesendet", "declined": "Senden einer Nachricht abgelehnt", "failed": "Nachricht konnte nicht gesendet werden", "inProgress": "Nachricht wird gesendet", "other": "Nachricht wird gesendet", "stopped": "Senden einer Nachricht abgebrochen" }]],
+  "df867f6863092b45": [
+    [
+      "status",
+      "select",
+      { "completed": "Bedienelemente angezeigt", "declined": "Anzeigen von Bedienelementen abgelehnt", "failed": "Bedienelemente konnten nicht angezeigt werden", "inProgress": "Bedienelemente werden angezeigt", "other": "Bedienelemente werden angezeigt", "stopped": "Anzeigen von Bedienelementen abgebrochen" }
+    ]
+  ],
   "946012c2d263ccd3": "Denkt nach",
   "e9425ec49c42b470": "Gedanke",
   "547f96861c267f10": "Datei gelesen",
@@ -4501,6 +4510,7 @@
   "984c25ffcae69300": "Backend hinzufügen",
   "08570ee0982df89d": "Wird gekoppelt...",
   "3bbae7c96b6cbfc3": "App öffnen",
+  "d5c3087874b4aaba": "Die Antwort konnte nicht gesendet werden",
   "b2df1f5aabfaddb7": "Zur Nachricht hinzufügen",
   "27418c5d14b935cf": "Verwende Buchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben oder Unterstrich.",
   "706af922fb7e59d9": "Diese Nachricht hat bereits einen Schlüssel mit diesem Namen.",

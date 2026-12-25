@@ -79,6 +79,7 @@ import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeI
 import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
+import { UI_RENDER_TOOL_NAME } from "@t3tools/shared/a2ui";
 import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
 import {
   htmlRenderFromToolItem,
@@ -116,6 +117,7 @@ import { OPENCODE_PROVIDER, openCodePermissionRequestKind } from "../adapter.ts"
 import {
   openCodeCodeModeHtmlRenders,
   openCodeCodeModeSentMessages,
+  openCodeCodeModeUiRenders,
   openCodeCommandFailed,
   openCodeToolTurnItem,
   stripOpenCodeReturnedSentMessage,
@@ -1729,6 +1731,15 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           toolName: `t3-code.${HTML_RENDER_TOOL_NAME}`,
           input: { title: page.title, height: page.height },
           output: { htmlRender: page },
+        });
+      }
+      for (const { index, input } of openCodeCodeModeUiRenders(result?.metadata, mcpServerName)) {
+        recoveredItems.push({
+          index,
+          id: `${nativeId}:${UI_RENDER_TOOL_NAME}:${index}`,
+          toolName: `t3-code.${UI_RENDER_TOOL_NAME}`,
+          input,
+          output: {},
         });
       }
       recoveredItems.sort((left, right) => left.index - right.index);

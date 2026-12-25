@@ -3,6 +3,7 @@ package com.margelo.nitro.app.t3uikit
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -12,6 +13,7 @@ import android.widget.ImageView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.EndAnchoredList
 import com.margelo.nitro.renderer.HybridListView
@@ -102,8 +104,27 @@ private class KeyboardInsetHostView(context: Context) : NitroViewGroup(context) 
           updateIme(insets)
           return insets
         }
+
+        override fun onEnd(animation: WindowInsetsAnimationCompat) = revealFocusedInput()
       },
     )
+  }
+
+  // An input being edited in the list must clear the header, the composer and the button above it
+  // that scrolls to the latest message.
+  private fun revealFocusedInput() {
+    val child = focusedChild ?: return
+    if (!anchorsToEnd || imeBottomPx == 0 || isRiding(child)) return
+    val input = child.findFocus() ?: return
+    val top = -(12 * density).roundToInt()
+    input.requestRectangleOnScreen(
+      Rect(0, top, input.width, input.height + (60 * density).roundToInt()))
+  }
+
+  // Moving to another input with the keyboard already open changes no inset.
+  override fun requestChildFocus(child: View?, focused: View?) {
+    super.requestChildFocus(child, focused)
+    revealFocusedInput()
   }
 
   private fun makeScrollToEndButton(context: Context): ImageButton {
@@ -208,19 +229,10 @@ private class KeyboardInsetHostView(context: Context) : NitroViewGroup(context) 
     }
   }
 
+  // From the composer's top edge down to this view's bottom edge, with the keyboard hidden.
   private fun computeComposerOverlayHeightPx(): Int {
-    var maxOverlay = 0
-    for (i in 0 until childCount) {
-      val child = getChildAt(i)
-      if (child === scrollToEndButton || child.visibility == View.GONE) continue
-      // The first child is typically the scrolling List; subsequent absolute children are overlays (composer).
-      if (child is HybridListView.ListViewShell) continue
-      val childHeight = child.height.takeIf { it > 0 } ?: child.measuredHeight
-      if (childHeight > 0 && height > 0 && childHeight < height - (48 * density).roundToInt()) {
-        maxOverlay = max(maxOverlay, childHeight)
-      }
-    }
-    return maxOverlay
+    val composer = children.lastOrNull { it !== scrollToEndButton } ?: return 0
+    return if (isRiding(composer)) height - composer.top else 0
   }
 
   private fun applyInsetsToChildren() {

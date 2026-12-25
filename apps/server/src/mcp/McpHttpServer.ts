@@ -129,6 +129,8 @@ import {
   DeviceStandardToolkit,
 } from "./toolkits/device/tools.ts";
 import * as HtmlHandlers from "./toolkits/html/handlers.ts";
+import { A2uiToolkit } from "./toolkits/a2ui/tools.ts";
+import * as A2uiHandlers from "./toolkits/a2ui/handlers.ts";
 import { MessageToolkit } from "./toolkits/message/tools.ts";
 import * as MessageHandlers from "./toolkits/message/handlers.ts";
 import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolkits/html/tools.ts";
@@ -1656,6 +1658,7 @@ export const layerThreadToolkit = servedToolkitRegistration(ThreadToolkit, Threa
 const layerWorkflowToolkit = servedToolkitRegistration(WorkflowToolkit, WorkflowHandlers.layer);
 
 export const layerMessageToolkit = servedToolkitRegistration(MessageToolkit, MessageHandlers.layer);
+const layerA2uiToolkit = servedToolkitRegistration(A2uiToolkit, A2uiHandlers.layer);
 
 const layerWorktreeToolkitRegistration = servedToolkitRegistration(
   WorktreeToolkit,
@@ -1779,6 +1782,7 @@ export const layerTools = Layer.mergeAll(
   layerDeviceToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,
+  layerA2uiToolkit,
 );
 
 const enabledWhenFallbackClient = {

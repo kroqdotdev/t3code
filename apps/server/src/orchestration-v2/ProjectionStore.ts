@@ -124,8 +124,11 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as Statement from "effect/sql/Statement";
 
+import { UI_RENDER_TOOL_NAME } from "@t3tools/shared/a2ui";
 import { MCP_APP_OUTPUT_KEY } from "@t3tools/shared/mcpApp";
+import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import {
+  compactDynamicToolOutput,
   homeWidgetIdFromToolItem,
   htmlRenderFromToolItem,
   sentMessageFromToolItem,
@@ -2869,9 +2872,14 @@ function isQuietRunForShell(
   );
 }
 
-/** A tool call that showed the user a message or page, which counts as the run's reply. */
+/** A tool call that showed the user a message, page or controls, which counts as the run's reply. */
 function isToolReply(item: { readonly toolName: string | null; readonly output?: unknown }) {
-  return sentMessageFromToolItem(item) !== undefined || htmlRenderFromToolItem(item) !== undefined;
+  return (
+    sentMessageFromToolItem(item) !== undefined ||
+    htmlRenderFromToolItem(item) !== undefined ||
+    (resolveT3McpToolId(item.toolName) === UI_RENDER_TOOL_NAME &&
+      !compactDynamicToolOutput(item.output)?.isError)
+  );
 }
 
 const decodeQuietRunTools = Schema.decodeEffect(
@@ -3060,16 +3068,16 @@ function shellFromState(input: {
   };
 }
 
-// Dynamic tool output the client renders inline (HTML, MCP apps, viewed images, delegated
-// tasks, messages sent to the user, Home Screen widgets), so its work group never defers. Mirrors the LIKE backfill
-// in migration 095, where a tool name counts anywhere after the first toolName. Searching from
-// that first one once avoids rescanning the payload for every nested toolName.
+// Dynamic tool output the client renders inline, such as a page, widget or sent message, so its
+// work group never defers. Mirrors the LIKE backfill in migration 095, where a tool name counts
+// anywhere after the first toolName. Searching from that first one once avoids rescanning the
+// payload for every nested toolName.
 const INLINE_WORK_OUTPUT = new RegExp(
   `htmlRender|${MCP_APP_OUTPUT_KEY}|"viewedImagePath"|sentMessage`,
   "i",
 );
 const TOOL_NAME_PREFIX = /"toolName":"/i;
-const INLINE_TOOL_NAME = /(?:delegate.task|send.to.user|t3.widget.set)"/is;
+const INLINE_TOOL_NAME = /(?:delegate.task|send.to.user|t3.widget.set|ui.render)"/is;
 
 const isInlineWorkOutput = (payloadJson: string) => {
   if (INLINE_WORK_OUTPUT.test(payloadJson)) return true;
@@ -13017,8 +13025,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
 
     // Mirrors isQuietRunForShell up to the tool check, which quietRunFromToolsJson finishes.
     // NULL when the run is not a quiet candidate, else a JSON array of its possible tool replies.
-    // A sent message or rendered page always sets inline_work_output, and the markers keep
-    // ordinary tool bodies off this path.
+    // A sent message, rendered page or shown controls always set inline_work_output, and the
+    // markers keep ordinary tool bodies off this path.
     const quietShellRunTools = (alias: string) => {
       const run = sql.literal(alias);
       return sql`CASE
@@ -13050,7 +13058,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             AND shown.inline_work_output = 1
             AND shown.type = 'dynamic_tool'
             AND shown.status = 'completed'
-            AND (shown.payload_json LIKE '%sentMessage%' OR shown.payload_json LIKE '%htmlRender%')
+            AND (
+              shown.payload_json LIKE '%sentMessage%'
+              OR shown.payload_json LIKE '%htmlRender%'
+              OR json_extract(shown.payload_json, '$.toolName') LIKE '%ui_render'
+            )
         )
       END`;
     };

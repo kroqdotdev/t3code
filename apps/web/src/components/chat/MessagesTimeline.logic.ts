@@ -86,6 +86,7 @@ import type { ThreadHistoryGapSeam } from "@t3tools/client-runtime/state/threads
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { resolveT3McpToolDefinition } from "@t3tools/shared/t3McpToolPresentation";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import type { A2uiSurface } from "@t3tools/shared/a2ui";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@t3tools/shared/mcpApp";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
@@ -109,6 +110,7 @@ export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (
     entry.kind === "html-render" ||
     entry.kind === "home-widget" ||
+    entry.kind === "a2ui" ||
     entry.kind === "mcp-app" ||
     entry.kind === "sent-message"
   ) {
@@ -766,6 +768,12 @@ type MessagesTimelineRowContent =
       widgetId: string;
     }
   | {
+      kind: "a2ui";
+      id: string;
+      createdAt: string;
+      surface: A2uiSurface;
+    }
+  | {
       kind: "mcp-app";
       id: string;
       createdAt: string;
@@ -953,6 +961,7 @@ function deriveSupersededAttemptFolds(
       (entry.kind === "event" && entry.projectedItem.item.type === "handoff") ||
       entry.kind === "html-render" ||
       entry.kind === "home-widget" ||
+      entry.kind === "a2ui" ||
       entry.kind === "mcp-app" ||
       entry.kind === "sent-message" ||
       timelineEntryIsPersistentResourceCard(entry) ||
@@ -1996,7 +2005,10 @@ export function deriveMessagesTimelineRows(
   const timelineEntries = timelineRowEntries(input);
   const embeddedResultRunIds = new Set<RunId>();
   for (const entry of timelineEntries) {
-    if ((entry.kind === "html-render" || entry.kind === "mcp-app") && entry.runId !== null) {
+    if (
+      (entry.kind === "html-render" || entry.kind === "mcp-app" || entry.kind === "a2ui") &&
+      entry.runId !== null
+    ) {
       embeddedResultRunIds.add(entry.runId);
     }
   }
@@ -2769,6 +2781,17 @@ export function deriveMessagesTimelineRows(
       continue;
     }
 
+    if (timelineEntry.kind === "a2ui") {
+      nextRows.push({
+        kind: "a2ui",
+        id: timelineEntry.id,
+        historyEndOrdinal: timelineEntry.historyOrdinal,
+        createdAt: timelineEntry.createdAt,
+        surface: timelineEntry.surface,
+      });
+      continue;
+    }
+
     if (timelineEntry.kind === "mcp-app") {
       nextRows.push({
         kind: "mcp-app",
@@ -3452,6 +3475,11 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     case "home-widget": {
       const bw = b as typeof a;
       return a.createdAt === bw.createdAt && a.widgetId === bw.widgetId;
+    }
+
+    case "a2ui": {
+      const bs = b as typeof a;
+      return a.createdAt === bs.createdAt && Equal.equals(a.surface, bs.surface);
     }
 
     case "mcp-app": {

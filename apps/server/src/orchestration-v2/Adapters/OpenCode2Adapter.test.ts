@@ -36,6 +36,7 @@ import {
 } from "@t3tools/provider-opencode/testing";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 import { makeProviderReplayGate } from "@t3tools/provider-testing/replayGate";
+import { a2uiSurfaceFromToolItem } from "@t3tools/shared/a2ui";
 import { T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
 import {
   htmlRenderFromToolItem,
@@ -2940,6 +2941,10 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           height: p.height,
         }));
         yield* Effect.forEach(pages, (p, i) => mcp.recordHtmlRender(threadId, p, refs[i]!));
+        const surface = {
+          surfaceId: "greeting",
+          components: [{ id: "root", component: "Text" as const, text: "Hello" }],
+        };
         const msgs = ["First mid-turn note", "Second mid-turn note"];
         yield* Effect.forEach(msgs, (m) =>
           mcp.recordToolResult(threadId, "send_to_user", { message: m }, { sentMessage: m }),
@@ -3008,6 +3013,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
                 tc(`${server}.html_render`, pages[0]!),
                 tc("t3-code-thread_other.html_render", pages[1]!),
                 tc(`${server}.html_render`, pages[1]!),
+                tc(`${server}.ui_render`, surface),
               ],
               truncated: false,
             },
@@ -3111,6 +3117,10 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
             return r ? [r] : [];
           }),
           refs,
+        );
+        assert.deepEqual(
+          dyn.flatMap((i) => a2uiSurfaceFromToolItem(i) ?? []),
+          [surface],
         );
         assert.deepEqual(
           dyn.flatMap((i) => {

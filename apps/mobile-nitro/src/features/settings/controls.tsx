@@ -10,7 +10,7 @@ import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { SecureTextField } from "../../ui/SecureTextField.tsx";
-import { rem } from "../../ui/typography.ts";
+import { rem, useTextRoles } from "../../ui/typography.ts";
 import { useTheme } from "../../ui/theme.ts";
 
 export const NOT_AVAILABLE_YET = msg("Not available yet");
@@ -71,6 +71,7 @@ function RowBody(props: {
   readonly trailing?: ReactNode;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <View
       layout={{
@@ -93,14 +94,15 @@ function RowBody(props: {
       )}
       <View layout={{ flex: 1, gap: 2 }}>
         <Text
-          fontSize={17}
+          // 17 at the default size, like the rows screens draw themselves.
+          fontSize={size("body") + 1}
           color={props.disabled === true ? theme.tertiary : theme.foreground}
           numberOfLines={0}
         >
           {props.title}
         </Text>
         {props.description === undefined ? null : (
-          <Text fontSize={14} color={theme.muted} numberOfLines={0}>
+          <Text fontSize={size("footnote")} color={theme.muted} numberOfLines={0}>
             {props.description}
           </Text>
         )}
@@ -122,6 +124,7 @@ export function ChoiceRow(props: {
   readonly onPress: () => void;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   const body = (
     <RowBody
       {...(props.icon === undefined ? {} : { icon: props.icon })}
@@ -133,7 +136,15 @@ export function ChoiceRow(props: {
       }
     />
   );
-  return props.disabled === true ? body : <Pressable onPress={props.onPress}>{body}</Pressable>;
+  return (
+    <Pressable
+      disabled={props.disabled === true}
+      onPress={props.onPress}
+      {...(props.selected ? { accessibilityTitle: `${props.title}, ${m(msg("Selected"))}` } : {})}
+    >
+      {body}
+    </Pressable>
+  );
 }
 
 /**
@@ -206,6 +217,7 @@ export function ToggleRow(props: {
   readonly disabled?: boolean;
   readonly onChange: (value: boolean) => void;
 }) {
+  const m = useMessages();
   const on = props.value === true;
   const disabled = props.disabled === true || props.value === null;
   const body = (
@@ -216,7 +228,18 @@ export function ToggleRow(props: {
       trailing={<SwitchGlyph on={on} disabled={disabled} />}
     />
   );
-  return disabled ? body : <Pressable onPress={() => props.onChange(!on)}>{body}</Pressable>;
+  if (props.value === null) return body;
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={() => props.onChange(!on)}
+      accessibilityTitle={`${props.title}, ${
+        on ? m(msg({ context: "setting state" })`On`) : m(msg({ context: "setting state" })`Off`)
+      }`}
+    >
+      {body}
+    </Pressable>
+  );
 }
 
 /**

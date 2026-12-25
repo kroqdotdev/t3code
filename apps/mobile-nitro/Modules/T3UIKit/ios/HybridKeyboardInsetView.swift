@@ -65,6 +65,12 @@ final class KeyboardInsetHostView: UIView {
     scrollToEnd.addAction(
       UIAction { [weak self] _ in self?.scrollToNewest() }, for: .primaryActionTriggered)
     addSubview(scrollToEnd)
+    for name in [
+      UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification,
+    ] {
+      NotificationCenter.default.addObserver(
+        self, selector: #selector(editingBegan(_:)), name: name, object: nil)
+    }
     keyboardLayoutGuide.usesBottomSafeArea = false
     NSLayoutConstraint.activate([
       tracker.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -248,9 +254,17 @@ final class KeyboardInsetHostView: UIView {
     guard delta != 0 || indicatorDelta != 0 else { return }
     appliedInset = total
     appliedIndicatorInset = indicator
-    let pinned = (scrollView as? EndAnchoredList)?.isPinnedToEnd ?? false
+    let list = scrollView as? EndAnchoredList
+    // UIKit closes the keyboard before the input gives up focus.
+    let input = anchorsToEnd && indicator > 0 ? focusedInput(in: scrollView) : nil
+    if input == nil { list?.anchorsToEnd = anchorsToEnd }
+    let pinned = list?.isPinnedToEnd ?? false
     scrollView.contentInset.bottom += delta
     scrollView.verticalScrollIndicatorInsets.bottom += indicatorDelta
+    if let input {
+      reveal(input, in: scrollView, pinned: pinned, animated: false)
+      return
+    }
     // A chat list pinned to its end keeps it in view itself as the inset changes.
     if pinned { return }
     let minY = -scrollView.adjustedContentInset.top
@@ -267,6 +281,33 @@ final class KeyboardInsetHostView: UIView {
     }
   }
 
+  // An input being edited in the list must clear the header, the composer and the button above it
+  // that scrolls to the latest message.
+  private func reveal(_ input: UIView, in scrollView: UIScrollView, pinned: Bool, animated: Bool) {
+    let frame = input.convert(input.bounds, to: scrollView)
+      .inset(by: UIEdgeInsets(top: -12, left: 0, bottom: -60, right: 0))
+    // A pinned list moves back to its end after every layout, so it lets go of the end until the
+    // user scrolls or the keyboard closes.
+    if pinned, !scrollView.bounds.inset(by: scrollView.adjustedContentInset).contains(frame) {
+      (scrollView as? EndAnchoredList)?.anchorsToEnd = false
+    }
+    scrollView.scrollRectToVisible(frame, animated: animated)
+  }
+
+  // Moving to another input with the keyboard already open changes no inset.
+  @objc private func editingBegan(_ notification: Notification) {
+    guard anchorsToEnd, appliedIndicatorInset > 0, let scrollView = insetScrollView,
+      let input = notification.object as? UIView, input.isDescendant(of: scrollView)
+    else { return }
+    let pinned = (scrollView as? EndAnchoredList)?.isPinnedToEnd ?? false
+    reveal(input, in: scrollView, pinned: pinned, animated: true)
+  }
+
+  private func focusedInput(in view: UIView) -> UIView? {
+    if view.isFirstResponder { return view }
+    return view.subviews.lazy.compactMap { self.focusedInput(in: $0) }.first
+  }
+
   // Interactive dismissal starts only once the finger reaches the keyboard, below the floating
   // composer, so a drag toward older messages in a chat dismisses it outright, like apps/mobile.
   private static let keyboardDismissDragDistance: CGFloat = 16
@@ -275,6 +316,7 @@ final class KeyboardInsetHostView: UIView {
   @objc private func listPanned(_ pan: UIPanGestureRecognizer) {
     switch pan.state {
     case .began:
+      (insetScrollView as? EndAnchoredList)?.anchorsToEnd = anchorsToEnd
       dismissesKeyboardOnDrag =
         anchorsToEnd && tracker.frame.height - safeAreaInsets.bottom > 0
     case .changed:

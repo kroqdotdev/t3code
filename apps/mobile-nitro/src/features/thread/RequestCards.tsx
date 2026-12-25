@@ -140,22 +140,30 @@ export function RequestNote(props: { readonly children: string }) {
   );
 }
 
-/** A single-line field in a request card or sheet. Its text is the caller's to keep. */
+/** A field in a request card or sheet. Its text is the caller's to keep. */
 export function RequestField(props: {
+  /** What screen readers call the field, when that is not its placeholder. */
+  readonly label?: string;
   readonly placeholder: string;
   readonly defaultValue?: string;
   readonly editable: boolean;
+  readonly multiline?: boolean;
+  readonly numeric?: boolean;
   readonly onChange: (text: string) => void;
 }) {
   const theme = useTheme();
+  const multiline = props.multiline === true;
   return (
     <TextInput
+      multiline={multiline}
+      numeric={props.numeric === true}
+      {...(props.label === undefined ? {} : { label: props.label })}
       placeholder={props.placeholder}
       defaultValue={props.defaultValue ?? ""}
       onTextChanged={(change) => props.onChange(change.text)}
       onBeforeTextChange={(edit) => (props.editable ? edit.proposedText : edit.text)}
       layout={{
-        height: 48,
+        ...(multiline ? { height: 96, paddingTop: 12, paddingBottom: 12 } : { height: 48 }),
         paddingLeft: 14,
         paddingRight: 14,
         borderWidth: 1,

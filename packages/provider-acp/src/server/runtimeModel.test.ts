@@ -1233,6 +1233,10 @@ describe("extractMcpToolCallIdentity", () => {
       ],
       [`${call} html_render - <<'EOF'\n{"path":"/tmp/p.html"}\nEOF`, { ...render, input: page }],
       [
+        String.raw`${call} html_render '{"path":"it'\''s.html"}'`,
+        { ...render, input: { path: "it's.html" } },
+      ],
+      [
         `cd /tmp\n${call} html_render - <<'EOF'\n{"path":"/tmp/p.html"}\nEOF`,
         { ...render, input: page },
       ],

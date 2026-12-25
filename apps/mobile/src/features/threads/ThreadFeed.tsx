@@ -87,6 +87,7 @@ import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
 import { ThreadGuestPendingMessage, useThreadGuestShare } from "./ThreadGuestShareBar";
 import { LinkRequestCard } from "./LinkRequestCard";
 import { FeedbackRequestCard } from "./FeedbackRequestCard";
+import { A2uiCard } from "./A2uiCard";
 import { HandoffRequestCard } from "./HandoffRequestCard";
 import { SecretRequestCard } from "./SecretRequestCard";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
@@ -101,7 +102,7 @@ import {
 } from "./worktree-setup-card";
 import * as Haptics from "expo-haptics";
 import { KeyboardAwareLegendList } from "@legendapp/list/keyboard";
-import { KeyboardController } from "react-native-keyboard-controller";
+import { KeyboardController, KeyboardEvents } from "react-native-keyboard-controller";
 import { useViewabilityAmount, type LegendListRef } from "@legendapp/list/react-native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
@@ -197,6 +198,8 @@ import {
   type ColorValue,
   useWindowDimensions,
   View,
+  Keyboard,
+  type TextInputInstance,
   type ViewInstance,
 } from "react-native";
 import { Image as ExpoImage } from "expo-image";
@@ -473,6 +476,8 @@ const TURN_FOLD_HEIGHT = 42;
 const REFLOW_ANCHOR_TTL_MS = 1_000;
 const FEED_PADDING_TOP = 12;
 const VIEWED_IMAGE_GAP = 8;
+// Clears the scroll-to-latest button, and the growth from a number pad to a full keyboard.
+const REVEALED_FIELD_GAP = 60;
 const USER_BUBBLE_HORIZONTAL_PADDING = 3.5 * 3.5;
 const ASSISTANT_ROW_HORIZONTAL_PADDING = 3.5;
 // Virtualization remounts old rows; only newly created content should replay an entrance.
@@ -2351,6 +2356,8 @@ function renderFeedEntry(
     readonly setupDetailsOpen: boolean;
     readonly onOpenSetupDetails: () => void;
     readonly pendingFoldMessageId: string | null;
+    readonly revealField: (field: TextInputInstance) => void;
+    readonly onCardSent: () => void;
     readonly formatMessageTime: (input: string) => string;
     readonly copiedRowId: string | null;
     readonly expandedWorkRows: Record<string, boolean>;
@@ -2551,6 +2558,29 @@ function renderFeedEntry(
           </View>
         ) : null}
       </View>
+    );
+  }
+
+  if (entry.type === "a2ui") {
+    return (
+      <A2uiCard
+        environmentId={props.environmentId}
+        threadId={props.threadId}
+        itemId={entry.itemId}
+        surface={entry.surface}
+        revealField={props.revealField}
+        onSent={props.onCardSent}
+        renderMarkdown={(markdown) => (
+          <AssistantMarkdownContent
+            markdown={markdown}
+            environmentId={props.environmentId}
+            markdownStyles={markdownStyles.assistant}
+            linkHandlers={props.markdownLinkHandlers}
+            renderImage={props.renderMarkdownImage}
+            skills={props.skills}
+          />
+        )}
+      />
     );
   }
 
@@ -4834,6 +4864,40 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     [listRef],
   );
 
+  // The list lifts by the whole keyboard at its end and not at all elsewhere, so a field can land
+  // under the header or the keyboard.
+  const keyboardShown = useRef<ReturnType<typeof KeyboardEvents.addListener> | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- drops a keyboard listener still waiting when the feed unmounts
+  useEffect(() => () => keyboardShown.current?.remove(), []);
+  const revealField = (field: TextInputInstance) => {
+    const keyboardWasOpen = Keyboard.isVisible();
+    const reveal = () => {
+      const viewport = viewportRef.current?.getBoundingClientRect();
+      if (!viewport || !field.isFocused()) return;
+      const frame = field.getBoundingClientRect();
+      const covered = contentInsetEndAdjustment.get() - props.keyboardOffset + REVEALED_FIELD_GAP;
+      const visible =
+        frame.top >= viewport.top + anchorTopInset &&
+        frame.bottom <= viewport.bottom - KeyboardController.state().height - covered;
+      // Moving between two visible fields must not scroll the first one away.
+      if (keyboardWasOpen && visible) return;
+      listRef.current
+        ?.getNativeScrollRef()
+        .scrollResponderScrollNativeHandleToKeyboard(field, viewport.top + covered, true);
+    };
+    if (keyboardWasOpen) return reveal();
+    // With a hardware keyboard none shows, so an earlier field may still be waiting.
+    keyboardShown.current?.remove();
+    keyboardShown.current = KeyboardEvents.addListener("keyboardDidShow", () => {
+      keyboardShown.current?.remove();
+      reveal();
+    });
+  };
+  // Entering a value scrolls away from the end, where the list no longer follows a new message.
+  // An animated scroll here runs past the end, and shows a blank feed, once a tall reply arrives.
+  const onCardSent = () => {
+    void KeyboardController.dismiss().then(() => listRef.current?.scrollToEnd({ animated: false }));
+  };
   const handleViewportLayout = (event: LayoutChangeEvent) => {
     const nextWidth = Math.round(event.nativeEvent.layout.width);
     const nextHeight = Math.round(event.nativeEvent.layout.height);
@@ -5434,6 +5498,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             environmentId: props.environmentId,
             dispatchingMessageId: props.dispatchingMessageId,
             pendingFoldMessageId,
+            revealField,
+            onCardSent,
             setupFoldRowId,
             worktreeSetup: props.worktreeSetup,
             setupDetailsOpen,

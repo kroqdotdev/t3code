@@ -3,19 +3,29 @@ import { Text } from "nitro-ui-renderer";
 import { Icon } from "./Icon.tsx";
 import { Pressable } from "./Pressable.tsx";
 import { type Theme, useTheme } from "./theme.ts";
+import { useTextRoles } from "./typography.ts";
 
-export type ButtonTone = "primary" | "secondary" | "danger" | "text" | "contrast";
+export type ButtonTone = "primary" | "secondary" | "outline" | "danger" | "text" | "contrast";
 
-function toneColors(theme: Theme, tone: ButtonTone) {
+function toneColors(
+  theme: Theme,
+  tone: ButtonTone,
+): { readonly background?: string; readonly foreground: string; readonly border?: string } {
   switch (tone) {
     case "primary":
       return { background: theme.primary, foreground: theme.primaryForeground };
     case "secondary":
       return { background: theme.secondaryButton, foreground: theme.secondaryButtonForeground };
+    case "outline":
+      return {
+        background: theme.inputBackground,
+        foreground: theme.foreground,
+        border: theme.inputBorder,
+      };
     case "danger":
       return { background: theme.dangerBackground, foreground: theme.danger };
     case "text":
-      return { background: undefined, foreground: theme.primaryText };
+      return { foreground: theme.primaryText };
     case "contrast":
       return { background: theme.foreground, foreground: theme.screen };
   }
@@ -33,8 +43,10 @@ export function Button(props: {
 }) {
   const theme = useTheme();
   const disabled = props.disabled === true;
+  const size = useTextRoles();
   const colors = toneColors(theme, props.tone ?? "secondary");
-  const background = disabled ? theme.subtleStrong : colors.background;
+  // An outline keeps its shape; a filled button shows it is off by losing its color.
+  const background = disabled && !colors.border ? theme.subtleStrong : colors.background;
   const foreground = disabled ? theme.muted : colors.foreground;
   return (
     <Pressable
@@ -49,15 +61,17 @@ export function Button(props: {
         paddingLeft: props.compact ? 20 : 24,
         paddingRight: props.compact ? 20 : 24,
         alignSelf: props.fullWidth ? "stretch" : "flex-start",
+        ...(colors.border === undefined ? {} : { borderWidth: 1 }),
       }}
       style={{
         ...(background === undefined ? {} : { background, cornerRadius: 22 }),
+        ...(colors.border === undefined ? {} : { borderColor: colors.border }),
         ...(disabled ? { opacity: 0.5 } : {}),
       }}
     >
       {props.icon ? <Icon name={props.icon} size={18} color={foreground} /> : null}
       <Text
-        fontSize={16}
+        fontSize={size("body")}
         fontWeight="medium"
         color={foreground}
         textAlign="center"

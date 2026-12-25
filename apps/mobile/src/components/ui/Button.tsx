@@ -15,7 +15,7 @@ export interface ButtonProps {
   readonly disabled?: boolean;
   readonly accessibilityHint?: string;
   readonly loading?: boolean;
-  readonly tone?: "primary" | "secondary" | "danger" | "text" | "contrast";
+  readonly tone?: "primary" | "secondary" | "outline" | "danger" | "text" | "contrast";
   readonly fullWidth?: boolean;
   readonly size?: "default" | "compact";
 }
@@ -24,6 +24,7 @@ const TONE_CLASS_NAMES = {
   contrast: ["bg-foreground", "text-screen"],
   primary: ["bg-primary", "text-primary-foreground"],
   secondary: ["bg-secondary", "text-secondary-foreground"],
+  outline: ["border border-input-border bg-input", "text-foreground"],
   danger: ["bg-danger", "text-danger-foreground"],
   text: ["bg-transparent", "text-primary-text"],
 } as const;
@@ -43,7 +44,8 @@ export function Button(props: ButtonProps) {
         "flex-row items-center justify-center gap-2 rounded-full active:opacity-70",
         props.size === "compact" ? "min-h-10 px-5" : "min-h-[44px] px-6 android:min-h-[48px]",
         props.fullWidth ? "w-full" : "self-start",
-        disabled ? "bg-subtle-strong" : containerClassName,
+        // An outline keeps its shape; a filled button shows it is off by losing its color.
+        disabled && props.tone !== "outline" ? "bg-subtle-strong" : containerClassName,
         props.disabled && "opacity-50",
       )}
     >

@@ -1338,8 +1338,10 @@ function ThreadDetailBody(
     const overlay = measure(composerOverlayRef);
     if (overlay === null) return;
     const row = measure(composerRowRef);
+    // The composer can report its row height after the overlay's first layout.
+    const rowHeight = composerRowHeight.get();
     contentInsetEndAdjustment.set(
-      overlay.height + (row === null ? 0 : composerRowHeight.get() - row.height),
+      overlay.height + (row === null || rowHeight === 0 ? 0 : rowHeight - row.height),
     );
   };
   useAnimatedReaction(

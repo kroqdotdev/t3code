@@ -20,6 +20,7 @@ import type {
 import { extractToolActivityPresentation } from "@t3tools/client-runtime/work-log/tool-presentation";
 import { classifyToolActivity, collectToolFilePaths } from "@t3tools/shared/toolActivity";
 import { formatReadToolLabel, formatSearchToolLabel } from "@t3tools/shared/toolActivityCopy";
+import { a2uiSurfaceFromToolItem, type A2uiSurface } from "@t3tools/shared/a2ui";
 import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import type { McpAppReference } from "@t3tools/shared/mcpApp";
@@ -142,6 +143,13 @@ export type TimelineEntry = (
       readonly createdAt: string;
       readonly runId: RunId | null;
       readonly text: string;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "a2ui";
+      readonly createdAt: string;
+      readonly runId: RunId | null;
+      readonly surface: A2uiSurface;
     }
   | {
       readonly id: string;
@@ -749,6 +757,20 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
         historyOrdinal: item.ordinal,
         runId: item.runId,
         text: sentMessage,
+        ...attemptMetadata,
+      });
+      continue;
+    }
+
+    const surface = item.type === "dynamic_tool" ? a2uiSurfaceFromToolItem(item) : undefined;
+    if (surface !== undefined) {
+      entries.push({
+        id: item.id,
+        kind: "a2ui",
+        createdAt,
+        historyOrdinal: item.ordinal,
+        runId: item.runId,
+        surface,
         ...attemptMetadata,
       });
       continue;

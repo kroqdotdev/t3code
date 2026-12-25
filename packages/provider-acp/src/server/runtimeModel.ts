@@ -934,7 +934,9 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
   const trimmed = value.trim();
   const candidates = [
     trimmed,
-    ...(trimmed.startsWith("'") && trimmed.endsWith("'") ? [trimmed.slice(1, -1)] : []),
+    ...(trimmed.startsWith("'") && trimmed.endsWith("'")
+      ? [trimmed.slice(1, -1).replaceAll("'\\''", "'")]
+      : []),
   ];
   for (const candidate of candidates) {
     try {
